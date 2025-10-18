@@ -1,0 +1,183 @@
+### Variáveis
+@baseUrl = http://localhost:3333/api
+@token = seu-token-aqui
+
+### Health Check
+GET http://localhost:3333
+
+### ========== AUTENTICAÇÃO ==========
+
+### Registrar usuário
+POST {{baseUrl}}/auth/register
+Content-Type: application/json
+
+{
+  "name": "João Silva",
+  "email": "joao@email.com",
+  "password": "senha123",
+  "phone": "11999999999"
+}
+
+### Login
+POST {{baseUrl}}/auth/login
+Content-Type: application/json
+
+{
+  "email": "joao@email.com",
+  "password": "senha123"
+}
+
+### ========== USUÁRIOS ==========
+
+### Ver meu perfil
+GET {{baseUrl}}/users/profile
+Authorization: Bearer {{token}}
+
+### Buscar usuários
+GET {{baseUrl}}/users/search?query=maria
+Authorization: Bearer {{token}}
+
+### ========== AMIZADES ==========
+
+### Enviar solicitação de amizade
+POST {{baseUrl}}/friendships/request
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "receiverId": "uuid-do-usuario"
+}
+
+### Ver solicitações pendentes
+GET {{baseUrl}}/friendships/pending
+Authorization: Bearer {{token}}
+
+### Responder solicitação
+POST {{baseUrl}}/friendships/respond
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "friendshipId": "uuid-da-solicitacao",
+  "accept": true
+}
+
+### Listar amigos
+GET {{baseUrl}}/friendships
+Authorization: Bearer {{token}}
+
+### Remover amigo
+DELETE {{baseUrl}}/friendships/uuid-da-amizade
+Authorization: Bearer {{token}}
+
+### ========== GRUPOS ==========
+
+### Criar grupo
+POST {{baseUrl}}/groups
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Churras Galera",
+  "description": "Grupo do churras de sábado",
+  "memberIds": ["uuid-amigo-1", "uuid-amigo-2"]
+}
+
+### Listar meus grupos
+GET {{baseUrl}}/groups
+Authorization: Bearer {{token}}
+
+### Ver detalhes do grupo
+GET {{baseUrl}}/groups/uuid-do-grupo
+Authorization: Bearer {{token}}
+
+### Adicionar membro ao grupo
+POST {{baseUrl}}/groups/uuid-do-grupo/members
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "userId": "uuid-do-novo-membro"
+}
+
+### Remover membro do grupo
+DELETE {{baseUrl}}/groups/uuid-do-grupo/members/uuid-do-membro
+Authorization: Bearer {{token}}
+
+### Deletar grupo
+DELETE {{baseUrl}}/groups/uuid-do-grupo
+Authorization: Bearer {{token}}
+
+### ========== GASTOS ==========
+
+### Criar gasto GERAL (dividido entre todos)
+POST {{baseUrl}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": "uuid-do-grupo",
+  "description": "Carne do churras",
+  "amount": 200.00,
+  "type": "GENERAL"
+}
+
+### Criar gasto ESPECÍFICO para UMA pessoa
+POST {{baseUrl}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": "uuid-do-grupo",
+  "description": "Cerveja do João",
+  "amount": 30.00,
+  "type": "SPECIFIC_ONE",
+  "splitUserIds": ["uuid-do-joao"]
+}
+
+### Criar gasto ESPECÍFICO para VÁRIAS pessoas
+POST {{baseUrl}}/expenses
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "groupId": "uuid-do-grupo",
+  "description": "Pizza",
+  "amount": 80.00,
+  "type": "SPECIFIC_MANY",
+  "splitUserIds": ["uuid-pessoa-1", "uuid-pessoa-2", "uuid-pessoa-3"]
+}
+
+### Listar gastos do grupo
+GET {{baseUrl}}/expenses/group/uuid-do-grupo
+Authorization: Bearer {{token}}
+
+### Ver detalhes de um gasto
+GET {{baseUrl}}/expenses/uuid-do-gasto
+Authorization: Bearer {{token}}
+
+### Deletar gasto
+DELETE {{baseUrl}}/expenses/uuid-do-gasto
+Authorization: Bearer {{token}}
+
+### Marcar divisão como PAGA
+PATCH {{baseUrl}}/expenses/splits/uuid-do-split/mark-paid
+Authorization: Bearer {{token}}
+
+### Desmarcar divisão como paga
+PATCH {{baseUrl}}/expenses/splits/uuid-do-split/mark-unpaid
+Authorization: Bearer {{token}}
+
+### ========== SALDOS ==========
+
+### Ver meus saldos em todos os grupos
+GET {{baseUrl}}/balances/my-balances
+Authorization: Bearer {{token}}
+
+### Ver meus saldos em um grupo específico
+GET {{baseUrl}}/balances/group/uuid-do-grupo
+Authorization: Bearer {{token}}
+
+### Ver resumo completo do grupo
+GET {{baseUrl}}/balances/group/uuid-do-grupo/summary
+Authorization: Bearer {{token}}

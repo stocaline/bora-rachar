@@ -1,0 +1,162 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(uuid())
+  name      String
+  email     String   @unique
+  password  String
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relacionamentos de amizade (usuário que enviou a solicitação)
+  friendshipsInitiated Friendship[] @relation("FriendshipInitiator")
+  // Relacionamentos de amizade (usuário que recebeu a solicitação)
+  friendshipsReceived  Friendship[] @relation("FriendshipReceiver")
+
+  // Grupos que o usuário é membro
+  groupMembers GroupMember[]
+
+  // Gastos criados pelo usuário
+  expensesCreated Expense[] @relation("ExpenseCreator")
+
+  // Divisões de gastos onde o usuário está envolvido
+  expenseSplits ExpenseSplit[]
+
+  // Pagamentos feitos pelo usuário
+  paymentsMade Payment[] @relation("PaymentPayer")
+
+  // Pagamentos recebidos pelo usuário
+  paymentsReceived Payment[] @relation("PaymentReceiver")
+
+  @@map("users")
+}
+
+enum FriendshipStatus {
+  PENDING
+  ACCEPTED
+  REJECTED
+
+  @@map("friendship_status")
+}
+
+model Friendship {
+  id         String           @id @default(uuid())
+  status     FriendshipStatus @default(PENDING)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  initiatorId String
+  initiator   User   @relation("FriendshipInitiator", fields: [initiatorId], references: [id], onDelete: Cascade)
+
+  receiverId  String
+  receiver    User   @relation("FriendshipReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([initiatorId, receiverId])
+  @@map("friendships")
+}
+
+model Group {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Membros do grupo
+  members  GroupMember[]
+  // Gastos do grupo
+  expenses Expense[]
+
+  @@map("groups")
+}
+
+model GroupMember {
+  id        String   @id @default(uuid())
+  isAdmin   Boolean  @default(false)
+  joinedAt  DateTime @default(now())
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@map("group_members")
+}
+
+enum ExpenseType {
+  GENERAL      // Dividido igualmente entre todos
+  SPECIFIC_ONE // Para uma pessoa específica
+  SPECIFIC_MANY // Para várias pessoas específicas
+
+  @@map("expense_type")
+}
+
+model Expense {
+  id          String      @id @default(uuid())
+  description String
+  amount      Float
+  type        ExpenseType
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  createdById String
+  createdBy   User   @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Cascade)
+
+  groupId String
+  group   Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  // Divisões desse gasto (quem deve pagar)
+  splits ExpenseSplit[]
+
+  @@map("expenses")
+}
+
+model ExpenseSplit {
+  id            String   @id @default(uuid())
+  amount        Float    // Valor que essa pessoa deve pagar
+  isPaid        Boolean  @default(false)
+  paidAt        DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  expenseId String
+  expense   Expense @relation(fields: [expenseId], references: [id], onDelete: Cascade)
+
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Pagamentos relacionados a essa divisão
+  payments Payment[]
+
+  @@map("expense_splits")
+}
+
+model Payment {
+  id        String   @id @default(uuid())
+  amount    Float
+  createdAt DateTime @default(now())
+
+  // Quem pagou
+  payerId String
+  payer   User   @relation("PaymentPayer", fields: [payerId], references: [id], onDelete: Cascade)
+
+  // Para quem pagou (quem criou o gasto)
+  receiverId String
+  receiver   User   @relation("PaymentReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  // Divisão de gasto relacionada
+  expenseSplitId String
+  expenseSplit   ExpenseSplit @relation(fields: [expenseSplitId], references: [id], onDelete: Cascade)
+
+  @@map("payments")
+}
